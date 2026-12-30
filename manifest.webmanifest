@@ -1,0 +1,14 @@
+{
+  "name": "WattWise — Data Lab Sustainability Instrument",
+  "short_name": "WattWise",
+  "description": "Experimental data-lab environmental measurement & validation platform (ISO/IEC 30134 aligned).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070a0f",
+  "theme_color": "#070a0f",
+  "orientation": "any",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

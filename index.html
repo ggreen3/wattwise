@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#080b10" />
+  <meta name="description" content="WattWise — an experimental data-lab environmental measurement & validation platform (ISO/IEC 30134 aligned)." />
+  <title>WattWise — Environmental Instrument Cluster</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/icon.svg" alt="" class="brand-icon" />
+        <div>
+          <div class="brand-name">WATTWISE</div>
+          <div class="brand-sub">Environmental Instrument Cluster · v2.1</div>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Sections">
+        <button class="tab active" data-tab="overview">Overview</button>
+        <button class="tab" data-tab="models">Models</button>
+        <button class="tab" data-tab="experiments">Experiments</button>
+        <button class="tab" data-tab="validation">Validation</button>
+        <button class="tab" data-tab="provenance">Provenance</button>
+      </nav>
+      <div class="topbar-right">
+        <span id="sourceBadge" class="pill pill-est">ESTIMATED</span>
+        <button id="installBtn" class="btn btn-ghost hidden" type="button">Install</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- OVERVIEW -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">DATA LAB SUSTAINABILITY INSTRUMENT</div>
+            <h1>Trace every number back to its source.</h1>
+            <p class="hero-sub">Electricity, carbon and water — with measurement boundaries, uncertainty and provenance always visible.</p>
+          </div>
+          <div class="freshness">
+            <span class="live-dot"></span><span id="freshnessText">Estimation model · live</span>
+          </div>
+        </div>
+
+        <div class="cluster">
+          <article class="gauge-card">
+            <div class="gauge-head"><span>IT POWER</span><span id="itSourceTag" class="tag tag-est">EST</span></div>
+            <div class="gauge-main"><span id="itVal">0</span><small>W</small></div>
+            <div class="gauge-sub" id="itUncertainty">±0 W declared assumption</div>
+            <div class="gauge-bar"><div id="itBar" class="gauge-fill f-blue"></div></div>
+          </article>
+          <article class="gauge-card">
+            <div class="gauge-head"><span>FACILITY POWER</span><span class="tag tag-gen">PUE × IT</span></div>
+            <div class="gauge-main"><span id="facVal">0</span><small>W</small></div>
+            <div class="gauge-sub" id="overheadSub">0 W overhead × PUE 1.30</div>
+            <div class="gauge-bar"><div id="facBar" class="gauge-fill f-cyan"></div></div>
+          </article>
+          <article class="gauge-card">
+            <div class="gauge-head"><span>CARBON RATE</span><span class="tag tag-gen">CO₂</span></div>
+            <div class="gauge-main"><span id="carbonVal">0.000</span><small>kg/h</small></div>
+            <div class="gauge-sub" id="carbonSub">CUE 0.072 kgCO₂/kWh</div>
+            <div class="gauge-bar"><div id="carbonBar" class="gauge-fill f-amber"></div></div>
+          </article>
+          <article class="gauge-card">
+            <div class="gauge-head"><span>COOLING WATER</span><span class="tag tag-mod">MODELLED</span></div>
+            <div class="gauge-main"><span id="waterVal">0.00</span><small>L/h</small></div>
+            <div class="gauge-sub" id="waterSub">Site make-up (withdrawal)</div>
+            <div class="gauge-bar"><div id="waterBar" class="gauge-fill f-green"></div></div>
+          </article>
+        </div>
+
+        <div id="waterInvalid" class="alert hidden"></div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div><h2>Live trend</h2><p class="panel-sub" id="chartSub">Rolling 60 s · estimated / modelled</p></div>
+            <div class="legend">
+              <span><i class="dot f-blue"></i>Facility W</span>
+              <span><i class="dot f-amber"></i>CO₂ kg/h</span>
+              <span><i class="dot f-green"></i>Water L/h</span>
+            </div>
+          </div>
+          <canvas id="chart" height="230"></canvas>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel">
+            <div class="panel-head"><h2>Control surface</h2><button id="resetBtn" class="btn btn-ghost btn-sm">Reset</button></div>
+            <div class="controls">
+              <label class="field"><span>Servers <b id="serversOut">4</b></span><input id="servers" type="range" min="1" max="64" value="4"></label>
+              <label class="field"><span>Workload intensity <b id="loadOut">55%</b></span><input id="load" type="range" min="0" max="100" value="55"></label>
+              <label class="field"><span>Interval PUE estimate <b id="pueOut">1.30</b></span><input id="pue" type="range" min="100" max="220" value="130"></label>
+              <label class="field"><span>Grid factor <b id="factorOut">0.055</b> kgCO₂/kWh</span>
+                <select id="grid">
+                  <option value="ke_epra_fy2425" selected>Kenya — EPRA FY2024/25 (0.055)</option>
+                  <option value="ke_epra_h1_2025">Kenya — EPRA Jul–Dec 2025 (0.05792)</option>
+                  <option value="ng">Nigeria (0.55)</option>
+                  <option value="za">South Africa (0.90)</option>
+                  <option value="us">United States (0.37)</option>
+                  <option value="eu">European Union (0.25)</option>
+                  <option value="hydro">Hydro-dominant teaching proxy (0.05)</option>
+                  <option value="custom">Custom factor…</option>
+                </select>
+              </label>
+              <label class="field hidden" id="customFactorField"><span>Custom CO₂ factor <b id="customFactorOut">0.10</b></span><input id="customFactor" type="range" min="0" max="150" value="10"></label>
+              <div class="source-note" id="factorSource"></div>
+              <label class="field"><span>Cooling technology</span>
+                <select id="cooling">
+                  <option value="air">Air-cooled (dry, no evaporative tower)</option>
+                  <option value="tower" selected>Cooling tower (evaporative)</option>
+                  <option value="chilled">Chilled-water plant + tower</option>
+                  <option value="hybrid">Hybrid (50% evaporative)</option>
+                </select>
+              </label>
+              <div id="coolingInputs">
+                <label class="field"><span>Cycles of concentration (C) <b id="cyclesOut">4.0</b></span><input id="cycles" type="range" min="11" max="80" value="40"></label>
+                <label class="field"><span>Drift fraction <b id="driftOut">0.005%</b></span><input id="drift" type="range" min="0" max="50" value="5"></label>
+                <label class="field"><span>Circulation flow <b id="circOut">2,000</b> L/h</span><input id="circ" type="range" min="0" max="100000" step="500" value="2000"></label>
+              </div>
+              <label class="field"><span>Completed jobs / interval <b id="jobsOut">0</b></span><input id="jobs" type="range" min="0" max="500" step="10" value="0"></label>
+              <div id="jobMetrics" class="source-note hidden"></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>Teaching assessment</h2><span class="tag tag-mod">NOT AN ISO KPI</span></div>
+            <p class="panel-sub">Three independent scores against fixed, documented thresholds (not ISO/IEC 30134 limits). Raw KPI always shown beside each score.</p>
+            <div class="score-rows">
+              <div class="score-row"><div class="score-label">Energy · <span id="kpiPue">PUE 1.30</span></div><div class="score-num" id="scoreEnergy">80</div><div class="score-track"><div id="fillEnergy" class="score-fill f-blue"></div></div></div>
+              <div class="score-row"><div class="score-label">Carbon · <span id="kpiCue">CUE 0.072 kg/kWh</span></div><div class="score-num" id="scoreCarbon">93</div><div class="score-track"><div id="fillCarbon" class="score-fill f-amber"></div></div></div>
+              <div class="score-row"><div class="score-label">Water · <span id="kpiWue">WUE 0.00 L/kWh</span></div><div class="score-num" id="scoreWater">100</div><div class="score-track"><div id="fillWater" class="score-fill f-green"></div></div></div>
+            </div>
+            <div class="index-box">
+              <div><span class="index-label">Illustrative teaching index</span><div class="index-hint">30% energy · 40% carbon · 30% water (adjustable)</div></div>
+              <div class="index-val" id="indexVal">--</div>
+            </div>
+            <div class="weight-row">
+              <label>E <input id="wEnergy" type="number" min="0" max="100" value="30"></label>
+              <label>C <input id="wCarbon" type="number" min="0" max="100" value="40"></label>
+              <label>W <input id="wWater" type="number" min="0" max="100" value="30"></label>
+            </div>
+            <div class="water-breakdown" id="waterBreakdown"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- MODELS -->
+      <section id="tab-models" class="tab-panel">
+        <div class="section-head"><h1>Environmental models</h1><p>Aligned to ISO/IEC 30134 · standards register, measurement boundaries and climate accounting bases.</p></div>
+        <div class="grid-2">
+          <section class="panel">
+            <h2>ISO/IEC 30134 KPIs</h2>
+            <div class="kpi-list" id="kpiList"></div>
+          </section>
+          <section class="panel">
+            <h2>Carbon accounting bases</h2>
+            <div class="kpi-row"><span>Location-based CUE</span><b id="mCueLoc">--</b></div>
+            <div class="kpi-row"><span>Market-based CUE</span><b id="mCueMkt">--</b></div>
+            <div class="kpi-row"><span>Electricity-only renewable share (teaching proxy)</span><b id="mRef">--</b></div>
+            <label class="field"><span>Market-based contractual factor <b id="mktFactorOut">--</b> kgCO₂e/kWh</span><input id="mktFactor" type="range" min="0" max="100" value="0"></label>
+            <label class="field"><span>Renewable electricity share <b id="refOut">0%</b></span><input id="refShare" type="range" min="0" max="100" value="0"></label>
+            <p class="panel-sub">Location-based CUE = PUE × grid factor. Market-based CUE and REF are independent; REF is never subtracted from location-based CUE. Only the electricity-only share is shown, not ISO-conformant REF (30134-3 includes broader energy boundaries).</p>
+          </section>
+        </div>
+        <section class="panel">
+          <h2>Equations &amp; assumptions</h2>
+          <div class="method-grid">
+            <div><h3>IT power (estimate)</h3><p><code>P = 45 + (320 − 45) × load^1.15</code> W/server. Declared uncertainty ±25% — a modelling assumption, <b>not</b> a validated confidence interval. Browser JS cannot read hardware energy counters.</p></div>
+            <div><h3>Carbon</h3><p><code>CUE_location = PUE × EF_grid</code>; <code>CO₂/h = facility kWh × EF_grid</code>. EPRA factors are CO₂-only, location-based, generation-based (T&amp;D losses excluded). Does not claim CO₂e or consumption-based accounting.</p></div>
+            <div><h3>Cooling water</h3><p><code>E = Q_rejected(kWh) × 3600 / 2400</code> L; <code>V_circ = flow × t</code>; <code>D = f_d × V_circ</code>; <code>B + D = E/(C−1)</code>; <code>B = E/(C−1) − D</code>; <code>M = E + B + D</code>. Assumes drift has circulating-water solids concentration; leaks/overflow excluded; 2400 kJ/kg approximate. Heat rejected ≠ cooling electrical input.</p></div>
+            <div><h3>Water quantities</h3><p><b>Make-up (withdrawal)</b> = M · <b>Site consumption/loss</b> = E + D · <b>Discharge (blowdown)</b> = B. Air-cooled = 0 modelled cooling water; upstream power-generation and humidification water excluded (see Scope).</p></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- EXPERIMENTS -->
+      <section id="tab-experiments" class="tab-panel">
+        <div class="section-head"><h1>Falsifiable experiments</h1><p>Four 60-minute workshop experiments. Save a snapshot, change one variable, and export a reproducible comparison.</p></div>
+        <div class="exp-grid" id="expGrid"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Saved experiment records</h2><div><button id="saveExpBtn" class="btn btn-primary btn-sm">Save snapshot</button> <button id="clearExpBtn" class="btn btn-ghost btn-sm">Clear</button></div></div>
+          <div id="expRecords" class="records">No snapshots yet.</div>
+        </div>
+      </section>
+
+      <!-- VALIDATION -->
+      <section id="tab-validation" class="tab-panel">
+        <div class="section-head"><h1>Model validation</h1><p>Estimated vs telemetry-derived readings — only compared when boundaries, intervals, units and workload match.</p></div>
+        <div class="grid-2">
+          <section class="panel">
+            <h2>Connect local agent</h2>
+            <p class="panel-sub">A browser cannot read hardware energy counters. The optional Python agent on a Linux server exposes telemetry-derived readings (RAPL / nvidia-smi / IPMI / Redfish) over an authenticated localhost session.</p>
+            <div class="agent-row"><input id="agentUrl" type="text" value="http://localhost:8765"><button id="connectBtn" class="btn btn-primary btn-sm">Connect local agent</button></div>
+            <div id="pairRow" class="pair-row hidden"><input id="pairCode" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit pairing code"><button id="pairBtn" class="btn btn-primary btn-sm">Pair</button></div>
+            <div id="agentStatus" class="agent-status">Not connected · estimation mode</div>
+            <div id="sensorHealth" class="sensor-health"></div>
+          </section>
+          <section class="panel">
+            <h2>Comparison engine</h2>
+            <div id="validationResult" class="validation-box">Connect the agent to enable boundary-checked comparison.</div>
+          </section>
+        </div>
+      </section>
+
+      <!-- PROVENANCE -->
+      <section id="tab-provenance" class="tab-panel">
+        <div class="section-head"><h1>Provenance, scope &amp; record</h1><p>Every value classified by measurement type, with system boundaries and exportable provenance ledger.</p></div>
+        <div class="grid-2">
+          <section class="panel">
+            <h2>Live provenance ledger</h2>
+            <div id="provTable" class="prov-table"></div>
+          </section>
+          <section class="panel">
+            <h2>Scope &amp; boundary disclosure</h2>
+            <table class="scope-table"><thead><tr><th>Item</th><th>Treatment</th></tr></thead><tbody>
+              <tr><td>Server / IT electricity</td><td>Included (measured if agent, else estimated)</td></tr>
+              <tr><td>Cooling &amp; facility electricity</td><td>Included via PUE (interval estimate)</td></tr>
+              <tr><td>Site cooling-tower water</td><td>Modelled (make-up / consumption / discharge)</td></tr>
+              <tr><td>Grid CO₂ (location-based)</td><td>Included, dated EPRA / reference factor</td></tr>
+              <tr><td>Embodied hardware emissions</td><td>Excluded</td></tr>
+              <tr><td>Refrigerant leakage</td><td>Excluded</td></tr>
+              <tr><td>Hardware disposal</td><td>Excluded</td></tr>
+              <tr><td>Off-site / source power-generation water</td><td>Excluded (site boundary only)</td></tr>
+              <tr><td>Humidification &amp; leaks</td><td>Excluded unless entered</td></tr>
+            </tbody></table>
+          </section>
+        </div>
+        <section class="panel">
+          <div class="panel-head"><h2>XLS/CSV provenance export &amp; history</h2><div><button id="exportBtn" class="btn btn-primary btn-sm">Export CSV</button> <button id="exportReportBtn" class="btn btn-ghost btn-sm">Export report</button> <label class="btn btn-ghost btn-sm file-btn">Import CSV<input id="importFile" type="file" accept=".csv" hidden></label></div></div>
+          <p class="panel-sub">Rows include measurement type, sensor/model, timestamp, interval, units, coverage, emission factor source + year and model version. Browser-local history (IndexedDB) is not an institutional monitoring database.</p>
+          <div id="recordCount" class="source-note"></div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>WattWise v2.1 · ISO/IEC 30134-2:2026 / -3 / -8 / -9 · EPRA FY2024/25 · DOE/EPA cooling balance</span>
+      <span>Illustrative teaching instrument — not ISO certified</span>
+    </footer>
+  </div>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
